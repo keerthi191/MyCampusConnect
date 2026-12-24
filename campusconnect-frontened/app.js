@@ -1,5 +1,5 @@
 
-const API = "";
+const API = "https://campusconnect-backend-lxbi.onrender.com";
 
 const $ = (selector) => document.querySelector(selector);
 
