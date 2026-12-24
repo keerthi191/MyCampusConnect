@@ -16,7 +16,12 @@ import CampusConnect.otp.OtpService;
 import CampusConnect.service.EmailService;
 import CampusConnect.student.Student;
 import CampusConnect.student.StudentRepository;
-@CrossOrigin(origins = "http://127.0.0.1:5500")
+@CrossOrigin(
+    origins = {
+        "http://127.0.0.1:5500",
+        "https://mycampusconnect-eba0.netlify.app"
+    }
+)
 @RestController
 @RequestMapping("/api/auth")
 public class PasswordResetController {

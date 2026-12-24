@@ -28,7 +28,10 @@ import jakarta.transaction.Transactional;
 @RestController
 @RequestMapping("/api/moods")
 @CrossOrigin(
-    origins = "http://127.0.0.1:5500",
+    origins = {
+        "http://127.0.0.1:5500",
+        "https://mycampusconnect-eba0.netlify.app"
+    },
     allowCredentials = "true"
 )
 public class MoodController {

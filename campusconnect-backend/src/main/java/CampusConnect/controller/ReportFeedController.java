@@ -21,8 +21,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/reports")
 @CrossOrigin(
-        origins = "http://127.0.0.1:5500",
-        allowCredentials = "true"
+    origins = {
+        "http://127.0.0.1:5500",
+        "https://mycampusconnect-eba0.netlify.app"
+    },
+    allowCredentials = "true"
 )
 public class ReportFeedController {
 
