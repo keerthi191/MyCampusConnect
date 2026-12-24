@@ -1,0 +1,2 @@
+
+/api/* https://campusconnect-backend-lxbi.onrender.com/api/:splat 200!
