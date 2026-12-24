@@ -22,49 +22,29 @@ function showMessage(element, text, error = false) {
 // ========================================
 
 async function api(path, options = {}) {
-  const response = await fetch(API + path, {
-    ...options,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {})
+    const response = await fetch(`${API}${path}`, {
+        ...options,
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    const text = await response.text();
+    let data = {};
+
+    try {
+        data = text ? JSON.parse(text) : {};
+    } catch {
+        data = { message: text };
     }
-  });
 
-  const responseText = await response.text();
+    if (!response.ok) {
+        throw new Error(data.message || data.error || "Request failed");
+    }
 
-  let data = {};
-
-  try {
-    data = responseText ? JSON.parse(responseText) : {};
-  } catch {
-    data = { message: responseText };
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data.message ||
-      data.error ||
-      `Request failed: ${response.status}`
-    );
-  }
-
-  return data;
-}
-
-
-// ========================================
-// HTML ESCAPING
-// ========================================
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[character]);
+    return data;
 }
 
 
@@ -153,6 +133,10 @@ function setupLogin() {
 // REGISTRATION
 // ========================================
 
+// ========================================
+// STUDENT REGISTRATION
+// ========================================
+
 function setupRegistration() {
   const form = $("#registerForm");
 
@@ -161,68 +145,39 @@ function setupRegistration() {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    const formData = new FormData(form);
+
+    const student = {
+      firstName: formData.get("firstName")?.trim(),
+      lastName: formData.get("lastName")?.trim(),
+      email: formData.get("email")?.trim(),
+      department: formData.get("department"),
+      year: formData.get("year"),
+      password: formData.get("password")
+    };
+
+    const message = $("#formMessage");
+
     try {
-      const body = Object.fromEntries(new FormData(form));
+      if (student.password.length < 8) {
+        throw new Error("Password must contain at least 8 characters.");
+      }
 
       await api("/api/auth/register", {
         method: "POST",
-        body: JSON.stringify(body)
+        body: JSON.stringify(student)
       });
 
       showMessage(
-        $("#formMessage"),
-        "Registration successful! Redirecting to login..."
+        message,
+        "Registration successful! Please login.",
+        false
       );
 
-      setTimeout(() => {
-        location.href = "login.html";
-      }, 1000);
+      form.reset();
 
     } catch (error) {
-      showMessage($("#formMessage"), error.message, true);
-    }
-  });
-}
-
-
-// ========================================
-// FORGOT PASSWORD - SEND OTP
-// ========================================
-
-function setupForgotPassword() {
-  const form = $("#forgotPasswordForm");
-
-  if (!form) return;
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const button = form.querySelector('button[type="submit"]');
-
-    if (button) button.disabled = true;
-
-    try {
-      const body = Object.fromEntries(new FormData(form));
-
-      const result = await api("/api/auth/forgot-password", {
-        method: "POST",
-        body: JSON.stringify(body)
-      });
-
-      showMessage(
-        $("#forgotMessage"),
-        result.message || "OTP sent successfully!"
-      );
-
-    } catch (error) {
-      showMessage(
-        $("#forgotMessage"),
-        error.message,
-        true
-      );
-
-    } finally {
-      if (button) button.disabled = false;
+      showMessage(message, error.message, true);
     }
   });
 }
@@ -452,47 +407,57 @@ function renderReports(container, reports, allowVoting = false) {
 // DASHBOARD
 // ========================================
 
+ // ========================================
+ // DASHBOARD
+ // ========================================
 async function loadDashboard() {
   try {
-    const [student, reportsData] = await Promise.all([
-      api("/api/auth/me"),
-      api("/api/reports/my")
-    ]);
+    const student = await api("/api/auth/me");
+    console.log("Student API Response:", student);
+
+    const reportsData = await api("/api/reports/my");
 
     const reports = Array.isArray(reportsData)
       ? reportsData
       : reportsData.reports || [];
 
-    if ($("#welcomeName")) {
-      $("#welcomeName").textContent =
-        student.firstName || "Student";
+    const welcomeName = document.getElementById("welcomeName");
+
+    if (welcomeName) {
+      welcomeName.textContent = student.firstName;
     }
 
-    if ($("#totalCount")) {
-      $("#totalCount").textContent = reports.length;
+    if (document.getElementById("totalCount")) {
+      document.getElementById("totalCount").textContent = reports.length;
     }
 
-    if ($("#pendingCount")) {
-      $("#pendingCount").textContent = reports.filter(
-        report =>
-          String(report.status).toUpperCase() !== "RESOLVED"
-      ).length;
+    if (document.getElementById("pendingCount")) {
+      document.getElementById("pendingCount").textContent =
+        reports.filter(r =>
+          String(r.status).toUpperCase() !== "RESOLVED"
+        ).length;
     }
 
-    if ($("#resolvedCount")) {
-      $("#resolvedCount").textContent = reports.filter(
-        report =>
-          String(report.status).toUpperCase() === "RESOLVED"
-      ).length;
+    if (document.getElementById("resolvedCount")) {
+      document.getElementById("resolvedCount").textContent =
+        reports.filter(r =>
+          String(r.status).toUpperCase() === "RESOLVED"
+        ).length;
     }
 
-    renderReports($("#recentReports"), reports.slice(0, 3));
+    renderReports(
+      document.getElementById("recentReports"),
+      reports.slice(0, 3)
+    );
 
   } catch (error) {
-    showMessage($("#dashboardMessage"), error.message, true);
+    showMessage(
+      document.getElementById("dashboardMessage"),
+      error.message,
+      true
+    );
   }
 }
-
 
 // ========================================
 // MY REPORTS

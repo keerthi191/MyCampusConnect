@@ -1,54 +1,82 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusConnect - Login</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login | CampusConnect</title>
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <main class="auth-container">
+<header class="topbar">
+  <nav class="nav">
+    <a class="brand" href="index.html">Campus<span>Connect</span></a>
+    <div class="navlinks">
+      <a href="index.html">Home</a>
+      <a href="register.html">Register</a>
+    </div>
+  </nav>
+</header>
 
-        <h1>CampusConnect</h1>
-        <h2>Student Login</h2>
-        <p>Welcome back! Login to continue.</p>
+<main class="wrap">
 
-        <form id="loginForm">
+  <section class="auth-container">
 
-            <input
-                type="email"
-                name="email"
-                placeholder="Email Address"
-                required
-            >
+    <center><div class="eyebrow">Welcome back</div></center>
 
-            <input
-                type="password"
-                name="password"
-                placeholder="Password"
-                required
-            >
+    <h1>Student Login</h1>
 
-            <button type="submit">Login</button>
+    <p>Login to continue to your CampusConnect account.</p>
 
-        </form>
+    <form id="loginForm">
 
-        <p id="loginMessage"></p>
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="Enter your email address"
+          required
+        >
+      </div>
 
-        <p>
-            <a href="forgot-password.html">Forgot Password?</a>
-        </p>
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Enter your password"
+          required
+        >
+      </div>
 
-        <p>
-            Don't have an account?
-            <a href="register.html">Register here</a>
-        </p>
+      <p style="text-align:right; margin:12px 0;">
+        <a href="forgot-password.html">Forgot Password?</a>
+      </p>
 
-    </main>
+      <button type="submit" class="btn">Login</button>
 
-    <script src="app.js"></script>
+    </form>
+
+    <div id="formMessage" class="message"></div>
+
+    <p style="text-align:center; margin-top:22px;">
+      Don't have an account?
+      <a href="register.html">Register here</a>
+    </p>
+
+  </section>
+
+</main>
+
+<footer class="footer">
+  CampusConnect
+</footer>
+
+<script src="app.js"></script>
 
 </body>
 </html>
