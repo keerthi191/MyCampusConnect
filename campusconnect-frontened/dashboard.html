@@ -1,0 +1,28 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | CampusConnect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><nav class="nav"><a class="brand" href="index.html">Campus<span>Connect</span></a><div class="navlinks"></div></nav></header>
+<main class="wrap" id="dashboardPage">
+  <div class="eyebrow">Your space</div>
+  <h1 class="page-title">Welcome, <span id="welcomeName">student</span> 👋</h1>
+  <p class="muted">Here is a quick view of your CampusConnect activity.</p>
+  <div id="dashboardMessage" class="message"></div>
+  <section class="grid" style="margin-top:24px">
+    <article class="card"><p class="muted">My reports</p><div class="stat" id="totalCount">—</div></article>
+    <article class="card"><p class="muted">In progress</p><div class="stat" id="pendingCount">—</div></article>
+    <article class="card"><p class="muted">Resolved</p><div class="stat" id="resolvedCount">—</div></article>
+  </section>
+  <div class="section-head"><h2>Recent reports</h2><a class="btn secondary" href="my-reports.html">View all</a></div>
+  <section class="card" id="recentReports"><div class="empty">Loading your reports…</div></section>
+</main>
+<footer class="footer">CampusConnect</footer>
+<script src="app.js"></script>
+</body>
+</html>

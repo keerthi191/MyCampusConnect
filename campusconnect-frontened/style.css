@@ -1,0 +1,623 @@
+
+/* =========================================
+   CAMPUSCONNECT - MAIN THEME VARIABLES
+========================================= */
+
+:root {
+  --bg: #071b18;
+  --surface: #102a25;
+  --surface-light: #17382f;
+  --mint: #8de0bd;
+  --lime: #c7f36b;
+  --text: #eef8f2;
+  --muted: #a9c1b5;
+  --border: #285047;
+  --danger: #ff9292;
+  --radius: 18px;
+}
+
+/* =========================================
+   GLOBAL RESET AND BASE STYLES
+========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top right, #17483a, transparent 45%),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mint);
+  color: #08231b;
+  font-weight: 750;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover,
+.btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.btn.secondary,
+button.secondary {
+  background: var(--surface-light);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* =========================================
+   NAVIGATION BAR
+========================================= */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #071b18ee;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav {
+  max-width: 1150px;
+  margin: auto;
+  padding: 14px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  font-size: 22px;
+  font-weight: 850;
+}
+
+.brand span {
+  color: var(--mint);
+}
+
+.navlinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.navlinks a {
+  padding: 8px 11px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.navlinks a:hover,
+.navlinks a.active {
+  background: var(--surface-light);
+  color: var(--text);
+}
+
+/* =========================================
+   PAGE LAYOUT
+========================================= */
+
+.wrap {
+  width: min(1100px, calc(100% - 36px));
+  margin: 38px auto 70px;
+}
+
+.hero {
+  max-width: 760px;
+  padding: 55px 0 40px;
+}
+
+.eyebrow {
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 12px 0 18px;
+  font-size: clamp(36px, 6vw, 64px);
+  line-height: 1.08;
+  letter-spacing: -2px;
+}
+
+.hero p {
+  max-width: 620px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  font-size: 38px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* =========================================
+   ACTION BUTTON GROUPS
+========================================= */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* =========================================
+   GRID AND CARDS
+========================================= */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card {
+  padding: 23px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(145deg, #14352d, #0d2621);
+  box-shadow: 0 18px 50px #0004;
+}
+
+.card h2,
+.card h3 {
+  margin-top: 0;
+}
+
+.stat {
+  color: var(--mint);
+  font-size: 36px;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+/* =========================================
+   SECTION HEADINGS
+========================================= */
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 34px 0 17px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 25px;
+}
+
+/* =========================================
+   FORMS AND INPUT FIELDS
+========================================= */
+
+.form-card {
+  max-width: 570px;
+  margin: 34px auto;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  margin: 15px 0;
+}
+
+.field label {
+  color: #d9eee3;
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+  background: #081f1a;
+  color: var(--text);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px #8de0bd22;
+}
+
+.field textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* =========================================
+   MESSAGE BOXES
+========================================= */
+
+.message {
+  display: none;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #173d31;
+  color: var(--mint);
+}
+
+.message.error {
+  background: #482929;
+  color: #ffc1c1;
+}
+
+/* =========================================
+   REPORTS
+========================================= */
+
+.report {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.report:last-child {
+  border-bottom: 0;
+}
+
+.report h3 {
+  margin: 0 0 5px;
+}
+
+.tag,
+.pill {
+  display: inline-block;
+  margin: 3px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--mint);
+  font-size: 12px;
+}
+
+/* =========================================
+   FILTER TABS AND MOOD BUTTONS
+========================================= */
+
+.tabs,
+.moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 18px 0;
+}
+
+.tabs button,
+.moods button {
+  background: var(--surface-light);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.tabs button.active,
+.moods button.active {
+  background: var(--mint);
+  color: #08231b;
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.empty {
+  padding: 30px;
+  border: 1px dashed var(--border);
+  border-radius: 15px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* =========================================
+   PROFILE PAGE
+========================================= */
+
+.profile-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Personal details card */
+
+.personal-details-card {
+  padding: 26px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #143b30, #0d2621);
+  border: 1px solid rgba(141, 227, 192, 0.2);
+  box-shadow: 0 18px 45px #0003;
+}
+
+.personal-details-card h2 {
+  margin: 0 0 22px;
+  color: var(--text);
+  font-size: 23px;
+}
+
+/* JavaScript-generated personal details */
+
+#profileDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+#profileDetails p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 13px 12px;
+  margin: 0;
+  border-bottom: 1px solid rgba(141, 227, 192, 0.12);
+  border-radius: 8px;
+  color: #e3f5ed;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#profileDetails p:last-child {
+  border-bottom: none;
+}
+
+#profileDetails p:hover {
+  background: rgba(141, 227, 192, 0.06);
+}
+
+#profileDetails strong {
+  color: var(--mint);
+  min-width: 115px;
+  font-weight: 650;
+}
+
+/* Profile activity count */
+
+#profileReportCount {
+  font-size: 38px;
+  font-weight: 850;
+  color: var(--mint);
+  margin-top: 18px;
+  margin-bottom: 12px;
+}
+
+/* =========================================
+   MOOD CALENDAR
+========================================= */
+
+.moods {
+  margin-bottom: 18px;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.day {
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0b241e;
+}
+
+.day small {
+  color: var(--muted);
+}
+
+.day.blank {
+  border: 0;
+  background: transparent;
+}
+
+.mood-description {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+
+/* =========================================
+   COMMUNITY REPORT VOTING
+========================================= */
+
+.vote-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.vote-count {
+  font-weight: 600;
+  color: var(--mint);
+}
+
+.vote-button {
+  padding: 9px 16px;
+  border: 1px solid #69cda0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mint);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.vote-button:hover {
+  background: #174d39;
+}
+
+.vote-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.footer {
+  padding: 25px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN - TABLETS AND MOBILE
+========================================= */
+
+@media (max-width: 760px) {
+
+  .nav {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .grid,
+  .grid.two {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding-top: 30px;
+  }
+
+  .page-title {
+    font-size: 32px;
+  }
+
+  .personal-details-card {
+    padding: 18px;
+  }
+
+  #profileDetails p {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  #profileDetails strong {
+    min-width: auto;
+  }
+
+  .vote-area {
+    flex-wrap: wrap;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE SCREENS
+========================================= */
+
+@media (max-width: 420px) {
+
+  .wrap {
+    width: calc(100% - 24px);
+  }
+
+  .nav {
+    padding: 12px;
+  }
+
+  .brand {
+    font-size: 20px;
+  }
+
+  .card {
+    padding: 17px;
+  }
+
+  .calendar {
+    gap: 4px;
+  }
+
+  .day {
+    min-height: 48px;
+    font-size: 12px;
+  }
+
+  .vote-button {
+    padding: 8px 12px;
+  }
+}

@@ -1,0 +1,30 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report an issue | CampusConnect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><nav class="nav"><a class="brand" href="index.html">Campus<span>Connect</span></a><div class="navlinks"></div></nav></header>
+<main class="wrap">
+  <section class="card form-card">
+    <div class="eyebrow">Make your voice heard</div>
+    <h1 class="page-title">Report an issue</h1>
+    <p class="muted">Describe the issue clearly. You can choose to submit anonymously.</p>
+    <form id="reportForm">
+      <div class="field"><label>Title</label><input name="title" required maxlength="150" placeholder="Briefly describe the issue"></div>
+      <div class="field"><label>Category</label><select name="category" required><option value="">Choose a category</option><option>Infrastructure</option><option>Academics</option><option>Safety</option><option>Facilities</option><option>Harassment</option><option>Other</option></select></div>
+      <div class="field"><label>Description</label><textarea name="description" required placeholder="Share the details…"></textarea></div>
+      <div class="field"><label><input type="checkbox" name="anonymous"> Submit anonymously</label><span class="hint">Your identity should not be shown in the community feed.</span></div>
+      <div id="formMessage" class="message"></div>
+      <button type="submit">Submit report →</button>
+    </form>
+  </section>
+</main>
+<footer class="footer">CampusConnect</footer>
+<script src="app.js"></script>
+</body>
+</html>

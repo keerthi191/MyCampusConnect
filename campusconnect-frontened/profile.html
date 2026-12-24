@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile | CampusConnect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="topbar">
+  <nav class="nav">
+    <a class="brand" href="index.html">
+      Campus<span>Connect</span>
+    </a>
+    <div class="navlinks"></div>
+  </nav>
+</header>
+
+<main class="wrap" id="profilePage">
+
+  <div class="eyebrow">Your account</div>
+  <h1 class="page-title">Student Profile</h1>
+
+  <div id="pageMessage" class="message"></div>
+
+  <!-- PERSONAL DETAILS -->
+  <section class="grid two" style="margin-top:22px">
+
+    <article class="card">
+      <h2>Personal Details</h2>
+
+      <div id="profileDetails">
+        <p class="muted">Loading your personal details...</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>Your Activity</h2>
+
+      <p class="muted">Reports submitted by you</p>
+
+      <div class="stat" id="profileReportCount">—</div>
+
+      <p class="muted">Total personal reports</p>
+    </article>
+
+  </section>
+
+  <!-- MOOD CALENDAR -->
+  <section class="card" style="margin-top:18px">
+
+    <h2>Mood Calendar</h2>
+
+   <p class="mood-description">
+    Choose a date and record how you're feeling.
+    Your mood entries are saved to your CampusConnect account.
+   </p>
+
+    <div class="field">
+      <label for="moodDate">Date</label>
+      <input type="date" id="moodDate">
+    </div>
+
+    <div class="moods">
+      <button type="button" data-mood="😊">😊</button>
+      <button type="button" data-mood="🙂">🙂</button>
+      <button type="button" data-mood="😐">😐</button>
+      <button type="button" data-mood="😟">😟</button>
+      <button type="button" data-mood="😢">😢</button>
+    </div>
+
+    <input type="hidden" id="selectedMood">
+
+    <div class="actions">
+      <button type="button" id="saveMood">Save Mood</button>
+    </div>
+
+    <div id="moodMessage" class="message"></div>
+
+    <div class="calendar" id="moodCalendar"></div>
+
+  </section>
+
+</main>
+
+<footer class="footer">
+  CampusConnect
+</footer>
+
+<script src="app.js"></script>
+
+</body>
+</html>
