@@ -1071,3 +1071,258 @@ async function submitStudentReport(reportData) {
 
     return result;
 }
+
+/* =====================================
+   CAMPUSCONNECT REPORT SUBMISSION
+   ===================================== */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const reportForm = document.getElementById("reportForm");
+
+    if (!reportForm) return;
+
+    reportForm.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        const message = document.getElementById("formMessage");
+        const submitButton = reportForm.querySelector('button[type="submit"]');
+
+        const formData = new FormData(reportForm);
+
+        const reportData = {
+            title: formData.get("title").trim(),
+            category: formData.get("category"),
+            description: formData.get("description").trim(),
+            anonymous: formData.get("anonymous") === "on"
+        };
+
+        if (!reportData.title || !reportData.category || !reportData.description) {
+            message.textContent = "Please fill all required fields.";
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
+
+        try {
+
+            const response = await fetch(
+                "https://campusconnect-backend-lxbi.onrender.com/api/reports",
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(reportData)
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Report submission failed. Please login again."
+                );
+            }
+
+            message.textContent = "Report submitted successfully!";
+            reportForm.reset();
+
+        } catch (error) {
+
+            message.textContent = error.message;
+            console.error("Report submission error:", error);
+
+        } finally {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit Report";
+
+        }
+
+    });
+
+});
+async function loadMyReports() {
+    const container = document.getElementById("myReports");
+    const message = document.getElementById("pageMessage");
+
+    if (!container) return;
+
+    try {
+        const response = await fetch(
+            "https://campusconnect-backend-lxbi.onrender.com/api/reports/my",
+            { credentials: "include" }
+        );
+
+        const reports = await response.json();
+
+        if (!response.ok) {
+            throw new Error(reports.message || "Unable to load reports");
+        }
+
+        if (!Array.isArray(reports) || reports.length === 0) {
+            container.innerHTML = '<div class="empty">No reports submitted yet.</div>';
+            return;
+        }
+
+        container.innerHTML = reports.map(report => `
+            <article class="report">
+                <h3>${escapeHTML(report.title || "Untitled Report")}</h3>
+                <p>${escapeHTML(report.description || "")}</p>
+                <span class="tag">${escapeHTML(report.category || "")}</span>
+                <span class="pill">${escapeHTML(report.status || "SUBMITTED")}</span>
+            </article>
+        `).join("");
+
+    } catch (error) {
+        if (message) message.textContent = error.message;
+        container.innerHTML = '<div class="empty">Could not load reports. Please try again.</div>';
+        console.error("My reports error:", error);
+    }
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadMyReports);
+} else {
+    loadMyReports();
+}
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+async function loadCommunityReports(filter = "ALL") {
+    const container = document.getElementById("communityReports");
+    const message = document.getElementById("pageMessage");
+
+    if (!container) return;
+
+    try {
+        const response = await fetch(
+            "https://campusconnect-backend-lxbi.onrender.com/api/reports",
+            { credentials: "include" }
+        );
+
+        const reports = await response.json();
+
+        if (!response.ok) {
+            throw new Error(reports.message || "Unable to load reports");
+        }
+
+        const filteredReports = reports.filter(report => {
+            if (filter === "ANONYMOUS") return report.anonymous === true;
+            if (filter === "IDENTIFIED") return report.anonymous === false;
+            return true;
+        });
+
+        if (filteredReports.length === 0) {
+            container.innerHTML =
+                '<div class="empty">No community reports found.</div>';
+            return;
+        }
+
+        container.innerHTML = filteredReports.map(report => `
+            <article class="report">
+                <h3>${escapeHTML(report.title || "Untitled Report")}</h3>
+
+                <p>${escapeHTML(report.description || "")}</p>
+
+                <div class="tags">
+                    <span class="tag">${escapeHTML(report.category || "")}</span>
+                    <span class="pill">${escapeHTML(report.status || "SUBMITTED")}</span>
+                </div>
+
+                <p class="muted">
+                    ${report.anonymous
+                        ? "Posted anonymously"
+                        : "Posted by " + escapeHTML(report.studentName || "Student")}
+                </p>
+
+                <div class="vote-section">
+                    <span>Votes: ${Number(report.voteCount || 0)}</span>
+
+                    <button
+                        type="button"
+                        class="vote-button"
+                        data-id="${report.id}"
+                        data-voted="${report.hasVoted === true}">
+                        ${report.hasVoted === true ? "Remove Vote" : "Vote"}
+                    </button>
+                </div>
+            </article>
+        `).join("");
+
+        if (message) message.textContent = "";
+
+    } catch (error) {
+        container.innerHTML =
+            '<div class="empty">Unable to load community reports.</div>';
+        if (message) message.textContent = error.message;
+        console.error("Community reports error:", error);
+    }
+}
+
+
+// Filter buttons
+document.querySelectorAll(".tabs button[data-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(btn =>
+            btn.classList.remove("active")
+        );
+
+        button.classList.add("active");
+        loadCommunityReports(button.dataset.filter);
+    });
+});
+
+
+// Vote and Remove Vote buttons
+document.addEventListener("click", async event => {
+    const button = event.target.closest(".vote-button");
+
+    if (!button) return;
+
+    const reportId = button.dataset.id;
+    const alreadyVoted = button.dataset.voted === "true";
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch(
+            `https://campusconnect-backend-lxbi.onrender.com/api/reports/${reportId}/vote`,
+            {
+                method: alreadyVoted ? "DELETE" : "POST",
+                credentials: "include"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Vote action failed");
+        }
+
+        const activeFilter =
+            document.querySelector(".tabs button.active")?.dataset.filter || "ALL";
+
+        await loadCommunityReports(activeFilter);
+
+    } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+    }
+});
+
+
+// Load community reports when page opens
+if (document.getElementById("communityReports")) {
+    loadCommunityReports();
+}
