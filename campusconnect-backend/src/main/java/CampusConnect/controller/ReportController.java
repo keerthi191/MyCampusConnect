@@ -1,24 +1,19 @@
-
 package CampusConnect.controller;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import CampusConnect.report.Report;
+import CampusConnect.report.ReportFeedRepository;
 import CampusConnect.report.ReportVote;
-import CampusConnect.repository.ReportRepository;
 import CampusConnect.repository.ReportVoteRepository;
 import CampusConnect.student.Student;
 import CampusConnect.student.StudentRepository;
@@ -28,12 +23,12 @@ import jakarta.servlet.http.HttpSession;
 @RequestMapping("/api/reports")
 public class ReportController {
 
-    private final ReportRepository reportRepository;
+    private final ReportFeedRepository reportRepository;
     private final ReportVoteRepository voteRepository;
     private final StudentRepository studentRepository;
 
     public ReportController(
-            ReportRepository reportRepository,
+            ReportFeedRepository reportRepository,
             ReportVoteRepository voteRepository,
             StudentRepository studentRepository) {
 
@@ -42,27 +37,318 @@ public class ReportController {
         this.studentRepository = studentRepository;
     }
 
+    // GET LOGGED-IN STUDENT
     private Student getLoggedInStudent(HttpSession session) {
-        Long studentId = (Long) session.getAttribute("studentId");
 
-        if (studentId == null) {
+        if (session == null || session.getAttribute("studentId") == null) {
             return null;
         }
+
+        Object value = session.getAttribute("studentId");
+
+        if (!(value instanceof Number)) {
+            return null;
+        }
+
+        Long studentId = ((Number) value).longValue();
 
         return studentRepository.findById(studentId).orElse(null);
     }
 
+    // CHECK ADMIN
     private boolean isAdmin(Student student) {
-        return student != null && "ADMIN".equals(student.getRole());
+        return student != null && "ADMIN".equalsIgnoreCase(student.getRole());
     }
 
+    // SUBMIT REPORT
+    @PostMapping
+    public ResponseEntity<?> createReport(
+            @RequestBody Report report,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (student == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login first."));
+        }
+
+        if (report.getTitle() == null || report.getTitle().isBlank()
+                || report.getDescription() == null || report.getDescription().isBlank()
+                || report.getCategory() == null || report.getCategory().isBlank()) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Enter all required report details."));
+        }
+
+        report.setStudent(student);
+        report.setStatus("SUBMITTED");
+        report.setCreatedAt(LocalDateTime.now());
+
+        Report savedReport = reportRepository.save(report);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(reportResponse(savedReport, student.getId()));
+    }
+
+    // GET ALL COMMUNITY REPORTS
+    @GetMapping
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getAllReports(HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+        Long currentStudentId = student == null ? null : student.getId();
+
+        List<Map<String, Object>> reports =
+                reportRepository.findAllByOrderByCreatedAtDesc()
+                        .stream()
+                        .map(report -> reportResponse(report, currentStudentId))
+                        .toList();
+
+        return ResponseEntity.ok(reports);
+    }
+
+    // GET MY REPORTS
+    @GetMapping("/my")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMyReports(HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (student == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login first."));
+        }
+
+        List<Map<String, Object>> reports =
+                reportRepository.findByStudent_IdOrderByCreatedAtDesc(student.getId())
+                        .stream()
+                        .map(report -> reportResponse(report, student.getId()))
+                        .toList();
+
+        return ResponseEntity.ok(reports);
+    }
+
+    // GET ONE REPORT
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getReport(@PathVariable Long id, HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        Optional<Report> optionalReport = reportRepository.findById(id);
+
+        if (optionalReport.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Report not found."));
+        }
+
+        Long currentStudentId = student == null ? null : student.getId();
+
+        return ResponseEntity.ok(
+                reportResponse(optionalReport.get(), currentStudentId));
+    }
+
+    // VOTE FOR REPORT
+    @PostMapping("/{id}/vote")
+    public ResponseEntity<?> voteReport(
+            @PathVariable Long id,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (student == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login first."));
+        }
+
+        Optional<Report> optionalReport = reportRepository.findById(id);
+
+        if (optionalReport.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Report not found."));
+        }
+
+        boolean alreadyVoted = voteRepository.findAll().stream()
+                .anyMatch(vote ->
+                        vote.getReport().getId().equals(id)
+                        && vote.getStudent().getId().equals(student.getId()));
+
+        if (alreadyVoted) {
+            return ResponseEntity.ok(Map.of("message", "You already voted."));
+        }
+
+        ReportVote vote = new ReportVote(optionalReport.get(), student);
+        voteRepository.save(vote);
+
+        return ResponseEntity.ok(Map.of("message", "Vote submitted successfully."));
+    }
+
+    // REMOVE VOTE
+    @DeleteMapping("/{id}/vote")
+    public ResponseEntity<?> removeVote(
+            @PathVariable Long id,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (student == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login first."));
+        }
+
+        List<ReportVote> votes = voteRepository.findAll();
+
+        for (ReportVote vote : votes) {
+            if (vote.getReport().getId().equals(id)
+                    && vote.getStudent().getId().equals(student.getId())) {
+                voteRepository.delete(vote);
+                return ResponseEntity.ok(
+                        Map.of("message", "Vote removed successfully."));
+            }
+        }
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", "Vote not found."));
+    }
+
+    // ADMIN UPDATE REPORT STATUS
+    @PutMapping("/{id}/status")
+    public ResponseEntity<?> updateStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> request,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (!isAdmin(student)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Admin access only."));
+        }
+
+        String status = request.get("status");
+
+        if (status == null || status.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Status is required."));
+        }
+
+        Optional<Report> optionalReport = reportRepository.findById(id);
+
+        if (optionalReport.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Report not found."));
+        }
+
+        Report report = optionalReport.get();
+        report.setStatus(status.trim().toUpperCase());
+        reportRepository.save(report);
+
+        return ResponseEntity.ok(Map.of("message", "Report status updated."));
+    }
+
+    // STUDENT REQUESTS RESOLUTION
+    @PostMapping("/{id}/resolution-request")
+    public ResponseEntity<?> requestResolution(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> request,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (student == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login first."));
+        }
+
+        Optional<Report> optionalReport = reportRepository.findById(id);
+
+        if (optionalReport.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Report not found."));
+        }
+
+        Report report = optionalReport.get();
+
+        if (report.getStudent() == null
+                || !report.getStudent().getId().equals(student.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "You can request resolution only for your own report."));
+        }
+
+        String reason = request == null ? "" : request.getOrDefault("reason", "");
+        report.setResolutionRejectionReason(reason);
+        report.setStatus("RESOLUTION_REQUESTED");
+        reportRepository.save(report);
+
+        return ResponseEntity.ok(Map.of("message", "Resolution request submitted."));
+    }
+
+    // ADMIN APPROVES RESOLUTION
+    @PutMapping("/{id}/resolution/approve")
+    public ResponseEntity<?> approveResolution(
+            @PathVariable Long id,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (!isAdmin(student)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Admin access only."));
+        }
+
+        Optional<Report> optionalReport = reportRepository.findById(id);
+
+        if (optionalReport.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Report not found."));
+        }
+
+        Report report = optionalReport.get();
+        report.setStatus("RESOLVED");
+        reportRepository.save(report);
+
+        return ResponseEntity.ok(Map.of("message", "Resolution approved."));
+    }
+
+    // ADMIN REJECTS RESOLUTION
+    @PutMapping("/{id}/resolution/reject")
+    public ResponseEntity<?> rejectResolution(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> request,
+            HttpSession session) {
+
+        Student student = getLoggedInStudent(session);
+
+        if (!isAdmin(student)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Admin access only."));
+        }
+
+        Optional<Report> optionalReport = reportRepository.findById(id);
+
+        if (optionalReport.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Report not found."));
+        }
+
+        Report report = optionalReport.get();
+
+        String reason = request == null
+                ? "Resolution request rejected."
+                : request.getOrDefault("reason", "Resolution request rejected.");
+
+        report.setResolutionRejectionReason(reason);
+        report.setStatus("IN_PROGRESS");
+        reportRepository.save(report);
+
+        return ResponseEntity.ok(Map.of("message", "Resolution rejected."));
+    }
+
+    // COMMON REPORT RESPONSE
     private Map<String, Object> reportResponse(
-            Report report, Long currentStudentId) {
-
-        long votes = voteRepository.countByReportId(report.getId());
-
-        boolean voted = voteRepository.existsByReportIdAndStudentId(
-                report.getId(), currentStudentId);
+            Report report,
+            Long currentStudentId) {
 
         Map<String, Object> response = new HashMap<>();
 
@@ -73,376 +359,34 @@ public class ReportController {
         response.put("status", report.getStatus());
         response.put("anonymous", report.isAnonymous());
         response.put("createdAt", report.getCreatedAt());
-        response.put("voteCount", votes);
-        response.put("votedByCurrentStudent", voted);
-        response.put(
-                "resolutionRejectionReason",
+        response.put("resolutionRejectionReason",
                 report.getResolutionRejectionReason());
 
+        Student owner = report.getStudent();
+
         if (report.isAnonymous()) {
-            response.put("reportedBy", "Anonymous");
+            response.put("studentName", "Anonymous");
+        } else if (owner != null) {
+            response.put("studentName",
+                    owner.getFirstName() + " " + owner.getLastName());
         } else {
-            response.put(
-                    "reportedBy",
-                    report.getStudent().getFirstName()
-                            + " " + report.getStudent().getLastName());
+            response.put("studentName", "Student");
         }
+
+        long voteCount = voteRepository.findAll().stream()
+                .filter(vote -> vote.getReport().getId().equals(report.getId()))
+                .count();
+
+        response.put("voteCount", voteCount);
+
+        boolean hasVoted = currentStudentId != null
+                && voteRepository.findAll().stream()
+                .anyMatch(vote ->
+                        vote.getReport().getId().equals(report.getId())
+                        && vote.getStudent().getId().equals(currentStudentId));
+
+        response.put("hasVoted", hasVoted);
 
         return response;
-    }
-
-    // Submit a new issue
-    @PostMapping
-    public ResponseEntity<?> createReport(
-            @RequestBody Map<String, Object> request,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        String title = (String) request.get("title");
-        String description = (String) request.get("description");
-        String category = (String) request.get("category");
-
-        boolean anonymous = Boolean.TRUE.equals(request.get("anonymous"));
-
-        if (title == null || title.isBlank()
-                || description == null || description.isBlank()
-                || category == null || category.isBlank()) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "Title, description and category are required."));
-        }
-
-        if (title.length() > 150 || description.length() > 2000) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "Title or description is too long."));
-        }
-
-        Report report = new Report();
-
-        report.setTitle(title.trim());
-        report.setDescription(description.trim());
-        report.setCategory(category.trim());
-        report.setAnonymous(anonymous);
-        report.setStatus("SUBMITTED");
-        report.setStudent(student);
-
-        Report savedReport = reportRepository.save(report);
-
-        return ResponseEntity.status(201)
-                .body(reportResponse(savedReport, student.getId()));
-    }
-
-    // View all issues
-    @GetMapping
-    @Transactional(readOnly = true)
-    public ResponseEntity<?> getAllReports(HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        List<Map<String, Object>> reports =
-                reportRepository.findAll()
-                        .stream()
-                        .map(report -> reportResponse(
-                                report, student.getId()))
-                        .toList();
-
-        return ResponseEntity.ok(reports);
-    }
-
-    // View one issue
-    @GetMapping("/{id}")
-    @Transactional(readOnly = true)
-    public ResponseEntity<?> getReportById(
-            @PathVariable Long id,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        return reportRepository.findById(id)
-                .map(report -> ResponseEntity.ok(
-                        reportResponse(report, student.getId())))
-                .orElse(ResponseEntity.notFound().build());
-    }
-
-    // Vote for an issue
-    @PostMapping("/{id}/vote")
-    @Transactional
-    public ResponseEntity<?> voteForReport(
-            @PathVariable Long id,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        Report report = reportRepository.findById(id).orElse(null);
-
-        if (report == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        if (voteRepository.existsByReportIdAndStudentId(
-                id, student.getId())) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "You have already voted for this issue."));
-        }
-
-        voteRepository.save(new ReportVote(report, student));
-
-        return ResponseEntity.ok(Map.of(
-                "message", "Vote added successfully.",
-                "voteCount", voteRepository.countByReportId(id)
-        ));
-    }
-
-    // Remove your vote
-    @DeleteMapping("/{id}/vote")
-    @Transactional
-    public ResponseEntity<?> removeVote(
-            @PathVariable Long id,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        var vote = voteRepository.findByReportIdAndStudentId(
-                id, student.getId());
-
-        if (vote.isEmpty()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "You have not voted for this issue."));
-        }
-
-        voteRepository.delete(vote.get());
-
-        return ResponseEntity.ok(Map.of(
-                "message", "Vote removed successfully.",
-                "voteCount", voteRepository.countByReportId(id)
-        ));
-    }
-
-    // Admin forwards/reviews an issue and sets it IN_PROGRESS
-    @PutMapping("/{id}/status")
-    public ResponseEntity<?> updateStatus(
-            @PathVariable Long id,
-            @RequestBody Map<String, String> request,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        if (!isAdmin(student)) {
-            return ResponseEntity.status(403)
-                    .body(Map.of("message",
-                            "Access denied. Only admins can update issue status."));
-        }
-
-        Report report = reportRepository.findById(id).orElse(null);
-
-        if (report == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        String status = request.get("status");
-
-        if (!List.of("SUBMITTED", "IN_PROGRESS").contains(status)) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "Use SUBMITTED or IN_PROGRESS here. "
-                            + "Use the resolution approval endpoint to mark an issue RESOLVED."));
-        }
-
-        report.setStatus(status);
-        report.setResolutionRejectionReason(null);
-        reportRepository.save(report);
-
-        return ResponseEntity.ok(Map.of(
-                "message", "Issue status updated successfully.",
-                "id", report.getId(),
-                "status", report.getStatus()
-        ));
-    }
-
-    // Original reporting student requests issue resolution.
-    // Email notification is temporarily disabled.
-    @PostMapping("/{id}/resolution-request")
-    @Transactional
-    public ResponseEntity<?> requestResolution(
-            @PathVariable Long id,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        Report report = reportRepository.findById(id).orElse(null);
-
-        if (report == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        if (report.getStudent() == null
-                || !report.getStudent().getId().equals(student.getId())) {
-
-            return ResponseEntity.status(403)
-                    .body(Map.of("message",
-                            "Only the student who reported this issue can request its resolution."));
-        }
-
-        if (!"IN_PROGRESS".equals(report.getStatus())) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "You can request resolution only when the issue is IN_PROGRESS."));
-        }
-
-        System.out.println(
-                "Email notification skipped for report ID: "
-                        + report.getId());
-
-        report.setStatus("RESOLUTION_REQUESTED");
-        report.setResolutionRejectionReason(null);
-        reportRepository.save(report);
-
-        return ResponseEntity.ok(Map.of(
-                "message",
-                "Resolution request submitted successfully. Email notification is temporarily disabled.",
-                "id", report.getId(),
-                "status", report.getStatus()
-        ));
-    }
-
-    // Admin approves the student's resolution request
-    @PutMapping("/{id}/resolution/approve")
-    public ResponseEntity<?> approveResolution(
-            @PathVariable Long id,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        if (!isAdmin(student)) {
-            return ResponseEntity.status(403)
-                    .body(Map.of("message",
-                            "Access denied. Only admins can approve resolution requests."));
-        }
-
-        Report report = reportRepository.findById(id).orElse(null);
-
-        if (report == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        if (!"RESOLUTION_REQUESTED".equals(report.getStatus())) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "This issue does not have a pending resolution request."));
-        }
-
-        report.setStatus("RESOLVED");
-        report.setResolutionRejectionReason(null);
-        reportRepository.save(report);
-
-        return ResponseEntity.ok(Map.of(
-                "message", "Resolution approved. Issue marked as RESOLVED.",
-                "id", report.getId(),
-                "status", report.getStatus()
-        ));
-    }
-
-    // Admin rejects the student's resolution request
-    @PutMapping("/{id}/resolution/reject")
-    public ResponseEntity<?> rejectResolution(
-            @PathVariable Long id,
-            @RequestBody Map<String, String> request,
-            HttpSession session) {
-
-        Student student = getLoggedInStudent(session);
-
-        if (student == null) {
-            return ResponseEntity.status(401)
-                    .body(Map.of("message", "Please login first."));
-        }
-
-        if (!isAdmin(student)) {
-            return ResponseEntity.status(403)
-                    .body(Map.of("message",
-                            "Access denied. Only admins can reject resolution requests."));
-        }
-
-        Report report = reportRepository.findById(id).orElse(null);
-
-        if (report == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        if (!"RESOLUTION_REQUESTED".equals(report.getStatus())) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "This issue does not have a pending resolution request."));
-        }
-
-        String reason = request.get("reason");
-
-        if (reason == null || reason.isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "Please provide a reason for rejecting the resolution request."));
-        }
-
-        if (reason.length() > 1000) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "Rejection reason cannot exceed 1000 characters."));
-        }
-
-        report.setStatus("IN_PROGRESS");
-        report.setResolutionRejectionReason(reason.trim());
-        reportRepository.save(report);
-
-        return ResponseEntity.ok(Map.of(
-                "message", "Resolution request rejected. Issue returned to IN_PROGRESS.",
-                "id", report.getId(),
-                "status", report.getStatus(),
-                "reason", report.getResolutionRejectionReason()
-        ));
     }
 }

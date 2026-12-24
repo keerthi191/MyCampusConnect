@@ -823,3 +823,251 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 });
+
+/* =====================================
+   CAMPUSCONNECT PROFILE PAGE
+   ===================================== */
+
+async function loadProfilePage() {
+    const profileDetails = document.getElementById("profileDetails");
+    const pageMessage = document.getElementById("pageMessage");
+    const reportCount = document.getElementById("profileReportCount");
+
+    if (!profileDetails) return;
+
+    const API = "https://campusconnect-backend-lxbi.onrender.com";
+
+    function safeText(value) {
+        return String(value ?? "Not provided").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    try {
+        const response = await fetch(`${API}/api/auth/me`, {
+            method: "GET",
+            credentials: "include"
+        });
+
+        if (!response.ok) {
+            throw new Error("Please login again to view your profile.");
+        }
+
+        const student = await response.json();
+
+        profileDetails.innerHTML = `
+            <div class="profile-row">
+                <strong>Full Name</strong>
+                <span>${safeText(student.firstName)} ${safeText(student.lastName)}</span>
+            </div>
+
+            <div class="profile-row">
+                <strong>Email</strong>
+                <span>${safeText(student.email)}</span>
+            </div>
+
+            <div class="profile-row">
+                <strong>Department</strong>
+                <span>${safeText(student.department)}</span>
+            </div>
+
+            <div class="profile-row">
+                <strong>Year</strong>
+                <span>${safeText(student.year)}</span>
+            </div>
+
+            <div class="profile-row">
+                <strong>Role</strong>
+                <span>${safeText(student.role)}</span>
+            </div>
+        `;
+
+        if (pageMessage) {
+            pageMessage.textContent = "";
+        }
+
+        // Load student's report count
+        try {
+            const reportsResponse = await fetch(`${API}/api/reports/my`, {
+                method: "GET",
+                credentials: "include"
+            });
+
+            if (reportsResponse.ok) {
+                const reports = await reportsResponse.json();
+
+                if (reportCount) {
+                    reportCount.textContent =
+                        Array.isArray(reports) ? reports.length : 0;
+                }
+            } else if (reportCount) {
+                reportCount.textContent = "—";
+            }
+        } catch (reportError) {
+            if (reportCount) reportCount.textContent = "—";
+            console.error("Reports loading error:", reportError);
+        }
+
+    } catch (error) {
+        profileDetails.innerHTML = `
+            <p class="muted">${safeText(error.message)}</p>
+        `;
+
+        if (pageMessage) {
+            pageMessage.textContent = error.message;
+        }
+
+        console.error("Profile loading error:", error);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    if (document.getElementById("profileDetails")) {
+        loadProfilePage();
+    }
+});
+
+/* =====================================
+   CAMPUSCONNECT MOOD CALENDAR
+   ===================================== */
+
+async function saveStudentMood() {
+    const API = "https://campusconnect-backend-lxbi.onrender.com";
+
+    const date = document.getElementById("moodDate")?.value;
+    const mood = document.getElementById("selectedMood")?.value;
+    const message = document.getElementById("moodMessage");
+
+    if (!date || !mood) {
+        if (message) message.textContent = "Please select date and mood.";
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API}/api/moods`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                date: date,
+                mood: mood
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to save mood.");
+        }
+
+        if (message) message.textContent = "Mood saved successfully!";
+
+        await loadStudentMoods();
+
+    } catch (error) {
+        if (message) message.textContent = error.message;
+        console.error("Mood save error:", error);
+    }
+}
+
+
+async function loadStudentMoods() {
+    const API = "https://campusconnect-backend-lxbi.onrender.com";
+    const calendar = document.getElementById("moodCalendar");
+
+    if (!calendar) return;
+
+    try {
+        const response = await fetch(`${API}/api/moods`, {
+            credentials: "include"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to load mood history.");
+        }
+
+        const moods = await response.json();
+
+        calendar.innerHTML = "";
+
+        if (!Array.isArray(moods) || moods.length === 0) {
+            calendar.textContent = "No mood entries yet.";
+            return;
+        }
+
+        moods.forEach(entry => {
+            const item = document.createElement("div");
+            item.className = "profile-row";
+
+            const date = document.createElement("strong");
+            date.textContent = entry.date || entry.moodDate || "";
+
+            const mood = document.createElement("span");
+            mood.textContent = entry.mood || "";
+
+            item.append(date, mood);
+            calendar.appendChild(item);
+        });
+
+    } catch (error) {
+        console.error("Mood loading error:", error);
+        calendar.textContent = error.message;
+    }
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const moodButtons = document.querySelectorAll("[data-mood]");
+    const selectedMood = document.getElementById("selectedMood");
+    const saveButton = document.getElementById("saveMood");
+
+    moodButtons.forEach(button => {
+        button.addEventListener("click", function () {
+            if (selectedMood) {
+                selectedMood.value = this.dataset.mood;
+            }
+
+            moodButtons.forEach(btn => {
+                btn.classList.remove("active");
+            });
+
+            this.classList.add("active");
+        });
+    });
+
+    if (saveButton) {
+        saveButton.addEventListener("click", saveStudentMood);
+    }
+
+    if (document.getElementById("moodCalendar")) {
+        loadStudentMoods();
+    }
+
+});
+async function submitStudentReport(reportData) {
+    const API = "https://campusconnect-backend-lxbi.onrender.com";
+
+    const response = await fetch(`${API}/api/reports`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(reportData)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.message || "Report submission failed");
+    }
+
+    return result;
+}

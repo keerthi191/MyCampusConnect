@@ -1,4 +1,3 @@
-
 package CampusConnect.controller;
 
 import java.util.Map;
@@ -6,7 +5,6 @@ import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,13 +16,6 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/admin")
-@CrossOrigin(
-    origins = {
-        "http://127.0.0.1:5500",
-        "https://mycampusconnect-eba0.netlify.app"
-    },
-    allowCredentials = "true"
-)
 public class AdminController {
 
     private final StudentRepository studentRepository;
@@ -33,60 +24,39 @@ public class AdminController {
         this.studentRepository = studentRepository;
     }
 
-    // Check whether the currently logged-in user is an admin
     @GetMapping("/check")
     public ResponseEntity<?> checkAdmin(HttpServletRequest request) {
 
         HttpSession session = request.getSession(false);
 
-        // Check whether the user is logged in
-        if (session == null ||
-            session.getAttribute("studentId") == null) {
-
-            return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of(
-                    "authorized", false,
-                    "message", "Please log in first."
-                ));
+        if (session == null || session.getAttribute("studentId") == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login first."));
         }
 
-        // Get the logged-in student's ID
-        Long studentId = Long.valueOf(
-            session.getAttribute("studentId").toString()
-        );
+        Object sessionId = session.getAttribute("studentId");
+        Long studentId = ((Number) sessionId).longValue();
 
-        Optional<Student> studentOptional =
-            studentRepository.findById(studentId);
+        Optional<Student> optionalStudent = studentRepository.findById(studentId);
 
-        if (studentOptional.isEmpty()) {
-            return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of(
-                    "authorized", false,
-                    "message", "Student account not found."
-                ));
+        if (optionalStudent.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Student account not found."));
         }
 
-        Student student = studentOptional.get();
+        Student student = optionalStudent.get();
 
-        // Allow only ADMIN accounts
         if (!"ADMIN".equalsIgnoreCase(student.getRole())) {
-
-            return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(Map.of(
-                    "authorized", false,
-                    "message", "Access denied. Admin permission required."
-                ));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Admin access only."));
         }
 
-        return ResponseEntity.ok(
-            Map.of(
-                "authorized", true,
-                "role", student.getRole(),
-                "message", "Admin access granted."
-            )
-        );
+        return ResponseEntity.ok(Map.of(
+                "message", "Admin access granted.",
+                "studentId", student.getId(),
+                "firstName", student.getFirstName(),
+                "email", student.getEmail(),
+                "role", student.getRole()
+        ));
     }
 }

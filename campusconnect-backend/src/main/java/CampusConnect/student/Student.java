@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 @Entity
@@ -16,10 +17,10 @@ public class Student {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
     @Column(nullable = false, unique = true, length = 150)
@@ -28,18 +29,30 @@ public class Student {
     @Column(nullable = false)
     private String password;
 
+    @Column(length = 150)
     private String department;
 
+    @Column(name = "year", length = 50)
     private String year;
 
     @Column(length = 500)
     private String interests;
 
-    @Column(nullable = false, length = 20,
-            columnDefinition = "VARCHAR(20) DEFAULT 'STUDENT'")
+    @Column(nullable = false, length = 20)
     private String role = "STUDENT";
 
     public Student() {
+    }
+
+    @PrePersist
+    public void setDefaults() {
+        if (role == null || role.isBlank()) {
+            role = "STUDENT";
+        }
+
+        if (email != null) {
+            email = email.trim().toLowerCase();
+        }
     }
 
     public Long getId() {
