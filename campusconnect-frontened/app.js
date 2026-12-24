@@ -428,7 +428,7 @@ async function loadDashboard() {
     // Student name
     if (welcomeName) {
       welcomeName.textContent =
-        `Welcome, ${student.firstName || "Student"} 👋`;
+    `${student.firstName || "Student"} 👋`;
     }
 
     // Total reports
