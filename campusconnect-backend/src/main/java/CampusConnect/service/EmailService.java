@@ -1,15 +1,16 @@
 
 package CampusConnect.service;
 
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class EmailService {
-
-    private final JavaMailSender mailSender;
 
     @Value("${campusconnect.admin.email}")
     private String adminEmail;
@@ -17,28 +18,24 @@ public class EmailService {
     @Value("${campusconnect.mail.from}")
     private String senderEmail;
 
-    public EmailService(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
-    }
+    @Value("${BREVO_API_KEY}")
+    private String brevoApiKey;
 
-    // Send OTP for student email verification and password reset
+    private final RestClient restClient = RestClient.create();
+
+    // Send OTP for registration and password reset
     public void sendOtp(String toEmail, String otp) {
 
-        SimpleMailMessage message = new SimpleMailMessage();
+        String subject = "CampusConnect - OTP Verification";
 
-        message.setFrom(senderEmail);
-        message.setTo(toEmail);
-        message.setSubject("CampusConnect - OTP Verification");
-
-        message.setText(
+        String message =
                 "Welcome to CampusConnect!\n\n"
                 + "Your OTP is: " + otp + "\n\n"
                 + "This OTP is valid for 5 minutes.\n\n"
                 + "Please do not share this code with anyone.\n\n"
-                + "Regards,\nCampusConnect Team"
-        );
+                + "Regards,\nCampusConnect Team";
 
-        mailSender.send(message);
+        sendEmail(toEmail, subject, message);
     }
 
     // Notify admin when a student requests issue resolution
@@ -48,16 +45,10 @@ public class EmailService {
             String studentName,
             String category) {
 
-        SimpleMailMessage message = new SimpleMailMessage();
+        String subject =
+                "CampusConnect - Issue Resolution Request #" + reportId;
 
-        message.setFrom(senderEmail);
-        message.setTo(adminEmail);
-
-        message.setSubject(
-                "CampusConnect - Issue Resolution Request #" + reportId
-        );
-
-        message.setText(
+        String message =
                 "Hello Admin,\n\n"
                 + "A student has requested resolution verification for an issue.\n\n"
                 + "Issue ID: " + reportId + "\n"
@@ -66,9 +57,35 @@ public class EmailService {
                 + "Reported By: " + studentName + "\n\n"
                 + "Please log in to CampusConnect and review the issue.\n\n"
                 + "Regards,\n"
-                + "CampusConnect Team"
+                + "CampusConnect Team";
+
+        sendEmail(adminEmail, subject, message);
+    }
+
+    // Common Brevo HTTP API email sender
+    private void sendEmail(
+            String toEmail,
+            String subject,
+            String message) {
+
+        Map<String, Object> requestBody = Map.of(
+                "sender", Map.of(
+                        "name", "CampusConnect",
+                        "email", senderEmail
+                ),
+                "to", List.of(
+                        Map.of("email", toEmail)
+                ),
+                "subject", subject,
+                "textContent", message
         );
 
-        mailSender.send(message);
+        restClient.post()
+                .uri("https://api.brevo.com/v3/smtp/email")
+                .header("api-key", brevoApiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestBody)
+                .retrieve()
+                .toBodilessEntity();
     }
 }
