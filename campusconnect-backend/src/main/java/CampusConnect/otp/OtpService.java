@@ -2,7 +2,8 @@
 package CampusConnect.otp;
 
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
@@ -10,91 +11,111 @@ import org.springframework.stereotype.Service;
 @Service
 public class OtpService {
 
-    private final SecureRandom secureRandom = new SecureRandom();
+    private static class OtpData {
+        private final String otp;
+        private final long expiryTime;
 
-    private final ConcurrentHashMap<String, OtpData> otpStorage =
+        OtpData(String otp, long expiryTime) {
+            this.otp = otp;
+            this.expiryTime = expiryTime;
+        }
+    }
+
+    private final Map<String, OtpData> otpStorage =
             new ConcurrentHashMap<>();
 
-    private final ConcurrentHashMap<String, LocalDateTime> verifiedResetEmails =
+    private final Map<String, Long> verifiedResetEmails =
             new ConcurrentHashMap<>();
 
-    // Generate a 6-digit OTP valid for 5 minutes.
+    private final SecureRandom random = new SecureRandom();
+
+    private String normalize(String email) {
+        return email.trim().toLowerCase();
+    }
+
+    // Generate 6-digit OTP valid for 5 minutes
     public String generateOtp(String email) {
+        String key = normalize(email);
+
         String otp = String.format(
-                "%06d",
-                secureRandom.nextInt(1_000_000)
-        );
+                "%06d", random.nextInt(1000000));
 
-        LocalDateTime expiryTime = LocalDateTime.now().plusMinutes(5);
+        long expiry = System.currentTimeMillis()
+                + (5 * 60 * 1000);
 
-        otpStorage.put(email, new OtpData(otp, expiryTime));
+        otpStorage.put(key, new OtpData(otp, expiry));
+
+        verifiedResetEmails.remove(key);
 
         return otp;
     }
 
-    // Verify OTP and check expiry.
+    // Verify OTP
     public boolean verifyOtp(String email, String enteredOtp) {
-        OtpData storedData = otpStorage.get(email);
-
-        if (storedData == null) {
+        if (email == null || enteredOtp == null) {
             return false;
         }
 
-        if (LocalDateTime.now().isAfter(storedData.expiryTime)) {
-            otpStorage.remove(email);
+        String key = normalize(email);
+        OtpData data = otpStorage.get(key);
+
+        if (data == null) {
             return false;
         }
 
-        if (!storedData.otp.equals(enteredOtp)) {
+        if (System.currentTimeMillis() > data.expiryTime) {
+            otpStorage.remove(key);
             return false;
         }
 
-        otpStorage.remove(email);
+        if (!data.otp.equals(enteredOtp.trim())) {
+            return false;
+        }
 
+        otpStorage.remove(key);
         return true;
     }
 
-    // Mark email as verified for password reset.
+    // Mark password reset OTP as verified
     public void markResetVerified(String email) {
         verifiedResetEmails.put(
-                email,
-                LocalDateTime.now().plusMinutes(5)
+                normalize(email),
+                System.currentTimeMillis() + (10 * 60 * 1000)
         );
     }
 
-    // Check whether password-reset verification is still valid.
+    // Check verified status
     public boolean isResetVerified(String email) {
-        LocalDateTime expiry = verifiedResetEmails.get(email);
+        if (email == null) {
+            return false;
+        }
+
+        String key = normalize(email);
+        Long expiry = verifiedResetEmails.get(key);
 
         if (expiry == null) {
             return false;
         }
 
-        if (LocalDateTime.now().isAfter(expiry)) {
-            verifiedResetEmails.remove(email);
+        if (System.currentTimeMillis() > expiry) {
+            verifiedResetEmails.remove(key);
             return false;
         }
 
         return true;
     }
 
-    // Clear password-reset verification.
+    // Clear verified status
     public void clearResetVerified(String email) {
-        verifiedResetEmails.remove(email);
+        if (email != null) {
+            verifiedResetEmails.remove(normalize(email));
+        }
     }
 
-    // Remove OTP.
+    // Remove OTP
     public void removeOtp(String email) {
-        otpStorage.remove(email);
-    }
-
-    private static class OtpData {
-        private final String otp;
-        private final LocalDateTime expiryTime;
-
-        private OtpData(String otp, LocalDateTime expiryTime) {
-            this.otp = otp;
-            this.expiryTime = expiryTime;
+        if (email != null) {
+            otpStorage.remove(normalize(email));
         }
     }
 }

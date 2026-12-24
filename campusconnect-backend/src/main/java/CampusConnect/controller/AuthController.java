@@ -13,9 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import CampusConnect.otp.OtpService;
-import CampusConnect.service.EmailService;
-import CampusConnect.service.PendingRegistrationService;
 import CampusConnect.student.Student;
 import CampusConnect.student.StudentRepository;
 import jakarta.servlet.http.HttpSession;
@@ -26,25 +23,16 @@ public class AuthController {
 
     private final StudentRepository studentRepository;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
-    private final OtpService otpService;
-    private final PendingRegistrationService pendingService;
 
     public AuthController(
             StudentRepository studentRepository,
-            PasswordEncoder passwordEncoder,
-            EmailService emailService,
-            OtpService otpService,
-            PendingRegistrationService pendingService) {
+            PasswordEncoder passwordEncoder) {
 
         this.studentRepository = studentRepository;
         this.passwordEncoder = passwordEncoder;
-        this.emailService = emailService;
-        this.otpService = otpService;
-        this.pendingService = pendingService;
     }
 
-    // REGISTER AND SEND OTP
+    // REGISTER - NO OTP REQUIRED
     @PostMapping("/register")
     public ResponseEntity<?> registerStudent(
             @RequestBody Student student) {
@@ -68,7 +56,8 @@ public class AuthController {
 
         if (studentRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                    Map.of("message", "This email is already registered.")
+                    Map.of("message",
+                            "This email is already registered.")
             );
         }
 
@@ -77,91 +66,16 @@ public class AuthController {
         // Public registration can only create STUDENT accounts.
         student.setRole("STUDENT");
 
+        // Encrypt password before saving.
         student.setPassword(
                 passwordEncoder.encode(student.getPassword())
         );
 
-        pendingService.save(email, student);
-
-        String otp = otpService.generateOtp(email);
-
-        try {
-            emailService.sendOtp(email, otp);
-
-        } catch (Exception e) {
-
-            // TEMPORARY DEBUGGING: PRINT EMAIL ERROR IN BACKEND TERMINAL
-            e.printStackTrace();
-
-            otpService.removeOtp(email);
-            pendingService.remove(email);
-
-            return ResponseEntity.status(
-                    HttpStatus.SERVICE_UNAVAILABLE
-            ).body(
-                    Map.of("message",
-                            "Unable to send OTP. Please try again.")
-            );
-        }
-
-        return ResponseEntity.ok(
-                Map.of("message",
-                        "OTP sent to your email. Verify it to complete registration.")
-        );
-    }
-
-    // VERIFY OTP AND SAVE STUDENT
-    @PostMapping("/verify-otp")
-    public ResponseEntity<?> verifyOtp(
-            @RequestBody Map<String, String> request) {
-
-        String email = request.get("email");
-        String enteredOtp = request.get("otp");
-
-        if (email == null || enteredOtp == null ||
-                email.isBlank() || enteredOtp.isBlank()) {
-
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", "Email and OTP are required.")
-            );
-        }
-
-        email = email.trim().toLowerCase();
-
-        Student student = pendingService.get(email);
-
-        if (student == null) {
-            otpService.removeOtp(email);
-
-            return ResponseEntity.badRequest().body(
-                    Map.of("message",
-                            "Registration expired. Please register again.")
-            );
-        }
-
-        if (!otpService.verifyOtp(email, enteredOtp)) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", "Invalid or expired OTP.")
-            );
-        }
-
-        if (studentRepository.existsByEmail(email)) {
-            pendingService.remove(email);
-
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                    Map.of("message", "This email is already registered.")
-            );
-        }
-
-        student.setRole("STUDENT");
-
         Student savedStudent = studentRepository.save(student);
-
-        pendingService.remove(email);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 Map.of(
-                        "message", "Email verified! Registration successful.",
+                        "message", "Registration successful! Please login.",
                         "studentId", savedStudent.getId(),
                         "firstName", savedStudent.getFirstName(),
                         "email", savedStudent.getEmail(),
@@ -195,10 +109,12 @@ public class AuthController {
                 .orElse(null);
 
         if (student == null ||
-                !passwordEncoder.matches(password, student.getPassword())) {
+                !passwordEncoder.matches(
+                        password, student.getPassword())) {
 
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                    Map.of("message", "Invalid email or password.")
+                    Map.of("message",
+                            "Invalid email or password.")
             );
         }
 
@@ -217,9 +133,11 @@ public class AuthController {
 
     // CHECK CURRENT LOGIN
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentStudent(HttpSession session) {
+    public ResponseEntity<?> getCurrentStudent(
+            HttpSession session) {
 
-        Long studentId = (Long) session.getAttribute("studentId");
+        Long studentId =
+                (Long) session.getAttribute("studentId");
 
         if (studentId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
@@ -235,7 +153,8 @@ public class AuthController {
             session.invalidate();
 
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                    Map.of("message", "Student account not found.")
+                    Map.of("message",
+                            "Student account not found.")
             );
         }
 
@@ -254,12 +173,14 @@ public class AuthController {
 
     // LOGOUT
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpSession session) {
+    public ResponseEntity<?> logout(
+            HttpSession session) {
 
         session.invalidate();
 
         return ResponseEntity.ok(
-                Map.of("message", "Logged out successfully!")
+                Map.of("message",
+                        "Logged out successfully!")
         );
     }
 }

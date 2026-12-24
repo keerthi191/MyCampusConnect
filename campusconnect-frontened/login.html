@@ -2,29 +2,53 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login | CampusConnect</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusConnect - Login</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><nav class="nav"><a class="brand" href="index.html">Campus<span>Connect</span></a><div class="navlinks"></div></nav></header>
-<main class="wrap">
-  <section class="card form-card">
-    <div class="eyebrow">Welcome back</div>
-    <h1 class="page-title">Sign in</h1>
-    <p class="muted">Use your registered student email.</p>
-    <form id="loginForm">
-      <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
-      <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
-      <a href="forgot-password.html">Forgot Password?</a>
-      <div id="formMessage" class="message"></div>
-      <button type="submit">Sign in →</button>
-    </form>
-    <p class="hint">New here? <a href="register.html" style="color:var(--mint)">Create an account</a></p>
-  </section>
-</main>
-<footer class="footer">CampusConnect</footer>
-<script src="app.js"></script>
+
+    <main class="auth-container">
+
+        <h1>CampusConnect</h1>
+        <h2>Student Login</h2>
+        <p>Welcome back! Login to continue.</p>
+
+        <form id="loginForm">
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Email Address"
+                required
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                required
+            >
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p id="loginMessage"></p>
+
+        <p>
+            <a href="forgot-password.html">Forgot Password?</a>
+        </p>
+
+        <p>
+            Don't have an account?
+            <a href="register.html">Register here</a>
+        </p>
+
+    </main>
+
+    <script src="app.js"></script>
+
 </body>
 </html>

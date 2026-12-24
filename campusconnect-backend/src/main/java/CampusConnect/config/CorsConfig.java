@@ -11,21 +11,23 @@ public class CorsConfig {
 
     @Bean
     public WebMvcConfigurer corsConfigurer() {
+
         return new WebMvcConfigurer() {
 
             @Override
             public void addCorsMappings(CorsRegistry registry) {
+
                 registry.addMapping("/api/**")
                         .allowedOrigins(
-                            "http://127.0.0.1:5500",
-                            "https://mycampusconnect-eba0.netlify.app"
+                                "http://127.0.0.1:5500",
+                                "https://mycampusconnect-eba0.netlify.app"
                         )
                         .allowedMethods(
-                            "GET",
-                            "POST",
-                            "PUT",
-                            "DELETE",
-                            "OPTIONS"
+                                "GET",
+                                "POST",
+                                "PUT",
+                                "DELETE",
+                                "OPTIONS"
                         )
                         .allowedHeaders("*")
                         .allowCredentials(true)

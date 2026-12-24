@@ -2,32 +2,63 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Register | CampusConnect</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusConnect - Register</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><nav class="nav"><a class="brand" href="index.html">Campus<span>Connect</span></a><div class="navlinks"></div></nav></header>
-<main class="wrap">
-  <section class="card form-card">
-    <div class="eyebrow">Join the community</div>
-    <h1 class="page-title">Create account</h1>
-    <form id="registerForm">
-      <div class="field"><label>First name</label><input name="firstName" required></div>
-      <div class="field"><label>Last name</label><input name="lastName" required></div>
-      <div class="field"><label>Student email</label><input type="email" name="email" required></div>
-      <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"></div>
-      <div class="field"><label>Department</label><input name="department" required></div>
-      <div class="field"><label>Year of study</label><select name="year" required><option value="">Select year</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-      <div class="field"><label>Interests</label><input name="interests" placeholder="e.g. coding, music, sports"></div>
-      <div id="formMessage" class="message"></div>
-      <button type="submit">Create account →</button>
-    </form>
-    <p class="hint">Already registered? <a href="login.html" style="color:var(--mint)">Sign in</a></p>
-  </section>
-</main>
-<footer class="footer">CampusConnect</footer>
-<script src="app.js"></script>
+
+    <main class="auth-container">
+        <h1>CampusConnect</h1>
+        <h2>Student Registration</h2>
+        <p>Create your student account</p>
+
+        <form id="registerForm">
+
+            <input
+                type="text"
+                name="firstName"
+                placeholder="First Name"
+                required
+            >
+
+            <input
+                type="text"
+                name="lastName"
+                placeholder="Last Name"
+                required
+            >
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Original Email Address"
+                required
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Password (minimum 8 characters)"
+                minlength="8"
+                required
+            >
+
+            <button type="submit">Register</button>
+
+        </form>
+
+        <p id="formMessage"></p>
+
+        <p>
+            Already have an account?
+            <a href="login.html">Login here</a>
+        </p>
+
+    </main>
+
+    <script src="app.js"></script>
+
 </body>
 </html>

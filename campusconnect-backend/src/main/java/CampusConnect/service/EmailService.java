@@ -23,22 +23,18 @@ public class EmailService {
 
     private final RestClient restClient = RestClient.create();
 
-    // Send OTP for registration and password reset
     public void sendOtp(String toEmail, String otp) {
 
-        String subject = "CampusConnect - OTP Verification";
+        String subject = "CampusConnect - Password Reset OTP";
 
         String message =
-                "Welcome to CampusConnect!\n\n"
-                + "Your OTP is: " + otp + "\n\n"
-                + "This OTP is valid for 5 minutes.\n\n"
-                + "Please do not share this code with anyone.\n\n"
-                + "Regards,\nCampusConnect Team";
+                "Your CampusConnect OTP is: " + otp +
+                "\n\nThis OTP is valid for 5 minutes." +
+                "\n\nDo not share this OTP with anyone.";
 
         sendEmail(toEmail, subject, message);
     }
 
-    // Notify admin when a student requests issue resolution
     public void sendResolutionRequestNotification(
             Long reportId,
             String reportTitle,
@@ -46,23 +42,18 @@ public class EmailService {
             String category) {
 
         String subject =
-                "CampusConnect - Issue Resolution Request #" + reportId;
+                "CampusConnect - New Resolution Request";
 
         String message =
-                "Hello Admin,\n\n"
-                + "A student has requested resolution verification for an issue.\n\n"
-                + "Issue ID: " + reportId + "\n"
-                + "Issue Title: " + reportTitle + "\n"
-                + "Category: " + category + "\n"
-                + "Reported By: " + studentName + "\n\n"
-                + "Please log in to CampusConnect and review the issue.\n\n"
-                + "Regards,\n"
-                + "CampusConnect Team";
+                "A new resolution request has been submitted.\n\n" +
+                "Report ID: " + reportId + "\n" +
+                "Report: " + reportTitle + "\n" +
+                "Student: " + studentName + "\n" +
+                "Category: " + category;
 
         sendEmail(adminEmail, subject, message);
     }
 
-    // Common Brevo HTTP API email sender
     private void sendEmail(
             String toEmail,
             String subject,

@@ -1,3 +1,4 @@
+
 const API = "https://campusconnect-backend-lxbi.onrender.com";
 
 const $ = (selector) => document.querySelector(selector);
@@ -128,10 +129,21 @@ function setupLogin() {
         body: JSON.stringify(body)
       });
 
-      location.href = "dashboard.html";
+      showMessage(
+        $("#loginMessage") || $("#formMessage"),
+        "Login successful! Opening dashboard..."
+      );
+
+      setTimeout(() => {
+        location.href = "dashboard.html";
+      }, 1000);
 
     } catch (error) {
-      showMessage($("#formMessage"), error.message, true);
+      showMessage(
+        $("#loginMessage") || $("#formMessage"),
+        error.message,
+        true
+      );
     }
   });
 }
@@ -159,11 +171,169 @@ function setupRegistration() {
 
       showMessage(
         $("#formMessage"),
-        "Registration submitted. Check your email for the OTP."
+        "Registration successful! Redirecting to login..."
       );
+
+      setTimeout(() => {
+        location.href = "login.html";
+      }, 1000);
 
     } catch (error) {
       showMessage($("#formMessage"), error.message, true);
+    }
+  });
+}
+
+
+// ========================================
+// FORGOT PASSWORD - SEND OTP
+// ========================================
+
+function setupForgotPassword() {
+  const form = $("#forgotPasswordForm");
+
+  if (!form) return;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = form.querySelector('button[type="submit"]');
+
+    if (button) button.disabled = true;
+
+    try {
+      const body = Object.fromEntries(new FormData(form));
+
+      const result = await api("/api/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify(body)
+      });
+
+      showMessage(
+        $("#forgotMessage"),
+        result.message || "OTP sent successfully!"
+      );
+
+    } catch (error) {
+      showMessage(
+        $("#forgotMessage"),
+        error.message,
+        true
+      );
+
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+}
+
+
+// ========================================
+// FORGOT PASSWORD - VERIFY OTP
+// ========================================
+
+function setupVerifyResetOtp() {
+  const form = $("#verifyOtpForm");
+
+  if (!form) return;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = form.querySelector('button[type="submit"]');
+
+    if (button) button.disabled = true;
+
+    try {
+      const body = Object.fromEntries(new FormData(form));
+
+      const emailInput = $("#email");
+
+      if (emailInput) {
+        body.email = emailInput.value.trim();
+      }
+
+      const result = await api("/api/auth/verify-reset-otp", {
+        method: "POST",
+        body: JSON.stringify(body)
+      });
+
+      showMessage(
+        $("#verifyMessage"),
+        result.message || "OTP verified successfully!"
+      );
+
+      if ($("#resetPasswordForm")) {
+        $("#resetPasswordForm").hidden = false;
+      }
+
+    } catch (error) {
+      showMessage($("#verifyMessage"), error.message, true);
+
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+}
+
+
+// ========================================
+// FORGOT PASSWORD - RESET PASSWORD
+// ========================================
+
+function setupResetPassword() {
+  const form = $("#resetPasswordForm");
+
+  if (!form) return;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = form.querySelector('button[type="submit"]');
+
+    if (button) button.disabled = true;
+
+    try {
+      const email = $("#email")?.value.trim();
+
+      const newPassword = $("#newPassword")?.value;
+
+      const confirmPassword = $("#confirmPassword")?.value;
+
+      if (!email) {
+        throw new Error("Please enter your registered email.");
+      }
+
+      if (!newPassword || newPassword.length < 8) {
+        throw new Error("Password must contain at least 8 characters.");
+      }
+
+      if (newPassword !== confirmPassword) {
+        throw new Error("Passwords do not match.");
+      }
+
+      const result = await api("/api/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({
+          email: email,
+          newPassword: newPassword
+        })
+      });
+
+      showMessage(
+        $("#resetMessage"),
+        result.message || "Password reset successful!"
+      );
+
+      setTimeout(() => {
+        location.href = "login.html";
+      }, 1500);
+
+    } catch (error) {
+      showMessage($("#resetMessage"), error.message, true);
+
+    } finally {
+      if (button) button.disabled = false;
     }
   });
 }
@@ -179,13 +349,11 @@ function renderReports(container, reports, allowVoting = false) {
   if (!Array.isArray(reports) || reports.length === 0) {
     container.innerHTML =
       '<div class="empty">No reports to show yet.</div>';
-
     return;
   }
 
   container.innerHTML = reports.map((report) => `
     <article class="report">
-
       <h3>${escapeHTML(report.title)}</h3>
 
       <p class="muted">
@@ -216,7 +384,6 @@ function renderReports(container, reports, allowVoting = false) {
         allowVoting
           ? `
             <div class="vote-area">
-
               <span class="vote-count">
                 ▲ <span>${Number(report.voteCount) || 0}</span> votes
               </span>
@@ -229,28 +396,23 @@ function renderReports(container, reports, allowVoting = false) {
               >
                 ${report.hasVoted ? "Remove vote" : "▲ Vote"}
               </button>
-
             </div>
           `
           : ""
       }
-
     </article>
   `).join("");
 
   if (!allowVoting) return;
 
   container.querySelectorAll(".vote-button").forEach(button => {
-
     button.addEventListener("click", async () => {
-
       const reportId = button.dataset.reportId;
       const hasVoted = button.dataset.voted === "true";
 
       button.disabled = true;
 
       try {
-
         const result = await api(
           `/api/reports/${reportId}/vote`,
           {
@@ -276,13 +438,10 @@ function renderReports(container, reports, allowVoting = false) {
           : "▲ Upvote";
 
       } catch (error) {
-
         showMessage($("#pageMessage"), error.message, true);
 
       } finally {
-
         button.disabled = false;
-
       }
     });
   });
@@ -294,9 +453,7 @@ function renderReports(container, reports, allowVoting = false) {
 // ========================================
 
 async function loadDashboard() {
-
   try {
-
     const [student, reportsData] = await Promise.all([
       api("/api/auth/me"),
       api("/api/reports/my")
@@ -329,15 +486,10 @@ async function loadDashboard() {
       ).length;
     }
 
-    renderReports(
-      $("#recentReports"),
-      reports.slice(0, 3)
-    );
+    renderReports($("#recentReports"), reports.slice(0, 3));
 
   } catch (error) {
-
     showMessage($("#dashboardMessage"), error.message, true);
-
   }
 }
 
@@ -347,9 +499,7 @@ async function loadDashboard() {
 // ========================================
 
 async function loadMyReports() {
-
   try {
-
     const data = await api("/api/reports/my");
 
     const reports = Array.isArray(data)
@@ -359,9 +509,7 @@ async function loadMyReports() {
     renderReports($("#myReports"), reports);
 
   } catch (error) {
-
     showMessage($("#pageMessage"), error.message, true);
-
   }
 }
 
@@ -371,15 +519,12 @@ async function loadMyReports() {
 // ========================================
 
 async function loadCommunity() {
-
   const container = $("#communityReports");
 
   if (!container) return;
 
   async function load(filter) {
-
     try {
-
       const data = await api(
         "/api/reports/community?filter=" +
         encodeURIComponent(filter)
@@ -392,22 +537,17 @@ async function loadCommunity() {
       renderReports(container, reports, true);
 
     } catch (error) {
-
       showMessage($("#pageMessage"), error.message, true);
-
     }
   }
 
   document.querySelectorAll("[data-filter]").forEach(button => {
-
     button.addEventListener("click", () => {
-
       document.querySelectorAll("[data-filter]").forEach(item => {
         item.classList.toggle("active", item === button);
       });
 
       load(button.dataset.filter);
-
     });
   });
 
@@ -420,17 +560,14 @@ async function loadCommunity() {
 // ========================================
 
 function setupReportForm() {
-
   const form = $("#reportForm");
 
   if (!form) return;
 
   form.addEventListener("submit", async (event) => {
-
     event.preventDefault();
 
     try {
-
       const body = Object.fromEntries(new FormData(form));
 
       body.anonymous = body.anonymous === "on";
@@ -448,9 +585,7 @@ function setupReportForm() {
       form.reset();
 
     } catch (error) {
-
       showMessage($("#formMessage"), error.message, true);
-
     }
   });
 }
@@ -461,19 +596,15 @@ function setupReportForm() {
 // ========================================
 
 async function loadProfile() {
-
   const profileContainer = $("#profileDetails");
 
   if (!profileContainer) return;
 
   try {
-
     const student = await api("/api/auth/me");
 
     profileContainer.innerHTML = `
-
       <div class="profile-details">
-
         <div class="profile-item">
           <strong>First Name</strong>
           <span>${escapeHTML(student.firstName || "Not available")}</span>
@@ -517,16 +648,10 @@ async function loadProfile() {
               : student.interests || "Not available"
           )}</span>
         </div>
-
       </div>
-
     `;
 
-    // Load report count separately so a report-count error
-    // does not erase the profile details.
-
     try {
-
       const reportsData = await api("/api/reports/my");
 
       const reports = Array.isArray(reportsData)
@@ -540,27 +665,22 @@ async function loadProfile() {
       }
 
     } catch (error) {
-
       console.error("Could not load profile report count:", error);
-
     }
 
   } catch (error) {
-
     profileContainer.innerHTML = `
       <p class="error">${escapeHTML(error.message)}</p>
     `;
-
   }
 }
 
 
 // ========================================
-// MOOD CALENDAR - MYSQL DATABASE
+// MOOD CALENDAR
 // ========================================
 
 function setupMoodCalendar() {
-
   const calendar = $("#moodCalendar");
 
   if (!calendar) return;
@@ -572,25 +692,16 @@ function setupMoodCalendar() {
 
   if (!dateInput || !moodSelect || !saveButton) return;
 
-  // Store moods loaded from the backend.
-  // No localStorage is used.
-
   const savedMoods = {};
 
   const today = new Date();
 
   if (!dateInput.value) {
-
     dateInput.value =
       `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-
   }
 
-
-  // DRAW CALENDAR
-
   function drawCalendar() {
-
     const selectedDate = dateInput.value;
 
     if (!selectedDate) return;
@@ -603,27 +714,18 @@ function setupMoodCalendar() {
     const month = date.getMonth();
 
     const firstDay = new Date(year, month, 1).getDay();
-
-    const totalDays =
-      new Date(year, month + 1, 0).getDate();
+    const totalDays = new Date(year, month + 1, 0).getDate();
 
     calendar.innerHTML = "";
 
-    // Empty spaces before first day.
-
     for (let i = 0; i < firstDay; i++) {
-
       calendar.insertAdjacentHTML(
         "beforeend",
         '<div class="day blank"></div>'
       );
-
     }
 
-    // Calendar dates.
-
     for (let day = 1; day <= totalDays; day++) {
-
       const key =
         `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
@@ -631,28 +733,16 @@ function setupMoodCalendar() {
         key === selectedDate ? " selected" : "";
 
       calendar.insertAdjacentHTML("beforeend", `
-
         <div class="day${selectedClass}">
-
           <small>${day}</small>
-
           <span>${escapeHTML(savedMoods[key] || "")}</span>
-
         </div>
-
       `);
-
     }
-
   }
 
-
-  // LOAD MOODS FROM MYSQL
-
   async function loadMoods() {
-
     try {
-
       const data = await api("/api/moods");
 
       Object.keys(savedMoods).forEach(key => {
@@ -660,116 +750,68 @@ function setupMoodCalendar() {
       });
 
       if (Array.isArray(data)) {
-
         data.forEach(entry => {
-
           if (entry.date && entry.mood) {
-
-            savedMoods[entry.date] = entry.mood;
-
+            savedMoods[String(entry.date).substring(0, 10)] = entry.mood;
           }
-
         });
-
       }
 
       drawCalendar();
 
     } catch (error) {
-
       showMessage(message, error.message, true);
-
     }
-
   }
 
-
-  // MOOD BUTTON SELECTION
-
   document.querySelectorAll("[data-mood]").forEach(button => {
-
     button.addEventListener("click", () => {
-
       document.querySelectorAll("[data-mood]").forEach(item => {
-
         item.classList.toggle("active", item === button);
-
       });
 
       moodSelect.value = button.dataset.mood;
-
     });
-
   });
 
-
-  // SAVE MOOD TO MYSQL
-
   saveButton.addEventListener("click", async () => {
-
     const date = dateInput.value;
     const mood = moodSelect.value;
 
     if (!date || !mood) {
-
-      showMessage(
-        message,
-        "Please choose a mood first.",
-        true
-      );
-
+      showMessage(message, "Please choose a mood first.", true);
       return;
-
     }
 
     saveButton.disabled = true;
 
     try {
-
       await api("/api/moods", {
-
         method: "POST",
-
         body: JSON.stringify({
           date: date,
           mood: mood
         })
-
       });
 
       savedMoods[date] = mood;
 
       drawCalendar();
 
-      showMessage(
-        message,
-        "Mood saved successfully."
-      );
+      showMessage(message, "Mood saved successfully.");
 
     } catch (error) {
-
       showMessage(message, error.message, true);
 
     } finally {
-
       saveButton.disabled = false;
-
     }
-
   });
-
-
-  // DATE CHANGE
 
   dateInput.addEventListener("change", drawCalendar);
 
-
-  // INITIAL LOAD
-
   drawCalendar();
-
   loadMoods();
-
 }
 
 
@@ -785,6 +827,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   setupRegistration();
 
+  setupForgotPassword();
+
+  setupVerifyResetOtp();
+
+  setupResetPassword();
 
   if ($("#dashboardPage")) {
     loadDashboard();
