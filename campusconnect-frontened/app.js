@@ -407,236 +407,90 @@ function renderReports(container, reports, allowVoting = false) {
 // DASHBOARD
 // ========================================
 
- // ========================================
- // DASHBOARD
- // ========================================
+// ========================================
+// DASHBOARD
+// ========================================
 async function loadDashboard() {
+  const welcomeName = document.getElementById("welcomeName");
+  const totalElement = document.getElementById("totalCount");
+  const pendingElement = document.getElementById("pendingCount");
+  const resolvedElement = document.getElementById("resolvedCount");
+  const recentContainer = document.getElementById("recentReports");
+
   try {
     const student = await api("/api/auth/me");
-    console.log("Student API Response:", student);
-
     const reportsData = await api("/api/reports/my");
 
     const reports = Array.isArray(reportsData)
       ? reportsData
       : reportsData.reports || [];
 
-    const welcomeName = document.getElementById("welcomeName");
-
+    // Student name
     if (welcomeName) {
-      welcomeName.textContent = student.firstName;
+      welcomeName.textContent =
+        `Welcome, ${student.firstName || "Student"} 👋`;
     }
 
-    if (document.getElementById("totalCount")) {
-      document.getElementById("totalCount").textContent = reports.length;
+    // Total reports
+    if (totalElement) {
+      totalElement.textContent = reports.length;
     }
 
-    if (document.getElementById("pendingCount")) {
-      document.getElementById("pendingCount").textContent =
-        reports.filter(r =>
-          String(r.status).toUpperCase() !== "RESOLVED"
-        ).length;
+    // In progress reports
+    const inProgress = reports.filter(report =>
+      String(report.status || "").toUpperCase() === "IN_PROGRESS"
+    ).length;
+
+    if (pendingElement) {
+      pendingElement.textContent = inProgress;
     }
 
-    if (document.getElementById("resolvedCount")) {
-      document.getElementById("resolvedCount").textContent =
-        reports.filter(r =>
-          String(r.status).toUpperCase() === "RESOLVED"
-        ).length;
+    // Resolved reports
+    const resolved = reports.filter(report =>
+      String(report.status || "").toUpperCase() === "RESOLVED"
+    ).length;
+
+    if (resolvedElement) {
+      resolvedElement.textContent = resolved;
     }
 
-    renderReports(
-      document.getElementById("recentReports"),
-      reports.slice(0, 3)
-    );
+    // Recent 3 reports (latest first)
+    const recentReports = [...reports]
+      .sort((a, b) =>
+        new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      )
+      .slice(0, 3);
+
+    if (recentContainer) {
+      if (recentReports.length > 0) {
+        recentContainer.innerHTML = recentReports.map(report => `
+  <article class="report">
+    <h3>${escapeHTML(report.title || "Untitled Report")}</h3>
+    <div class="tags">
+      <span class="tag">${escapeHTML(report.category || "")}</span>
+      <span class="pill">${escapeHTML(report.status || "SUBMITTED")}</span>
+    </div>
+    <p class="muted">
+      ${report.createdAt
+        ? new Date(report.createdAt).toLocaleDateString()
+        : ""}
+    </p>
+  </article>
+`).join("");
+      } else {
+        recentContainer.innerHTML =
+          '<div class="empty">No reports submitted yet.</div>';
+      }
+    }
 
   } catch (error) {
+    console.error("Dashboard error:", error);
+
     showMessage(
       document.getElementById("dashboardMessage"),
-      error.message,
+      error.message || "Unable to load dashboard.",
       true
     );
-  }
-}
-
-// ========================================
-// MY REPORTS
-// ========================================
-
-async function loadMyReports() {
-  try {
-    const data = await api("/api/reports/my");
-
-    const reports = Array.isArray(data)
-      ? data
-      : data.reports || [];
-
-    renderReports($("#myReports"), reports);
-
-  } catch (error) {
-    showMessage($("#pageMessage"), error.message, true);
-  }
-}
-
-
-// ========================================
-// COMMUNITY REPORTS
-// ========================================
-
-async function loadCommunity() {
-  const container = $("#communityReports");
-
-  if (!container) return;
-
-  async function load(filter) {
-    try {
-      const data = await api(
-        "/api/reports/community?filter=" +
-        encodeURIComponent(filter)
-      );
-
-      const reports = Array.isArray(data)
-        ? data
-        : data.reports || [];
-
-      renderReports(container, reports, true);
-
-    } catch (error) {
-      showMessage($("#pageMessage"), error.message, true);
-    }
-  }
-
-  document.querySelectorAll("[data-filter]").forEach(button => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll("[data-filter]").forEach(item => {
-        item.classList.toggle("active", item === button);
-      });
-
-      load(button.dataset.filter);
-    });
-  });
-
-  load("ALL");
-}
-
-
-// ========================================
-// REPORT SUBMISSION
-// ========================================
-
-function setupReportForm() {
-  const form = $("#reportForm");
-
-  if (!form) return;
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    try {
-      const body = Object.fromEntries(new FormData(form));
-
-      body.anonymous = body.anonymous === "on";
-
-      await api("/api/reports", {
-        method: "POST",
-        body: JSON.stringify(body)
-      });
-
-      showMessage(
-        $("#formMessage"),
-        "Your report has been submitted."
-      );
-
-      form.reset();
-
-    } catch (error) {
-      showMessage($("#formMessage"), error.message, true);
-    }
-  });
-}
-
-
-// ========================================
-// PROFILE DETAILS
-// ========================================
-
-async function loadProfile() {
-  const profileContainer = $("#profileDetails");
-
-  if (!profileContainer) return;
-
-  try {
-    const student = await api("/api/auth/me");
-
-    profileContainer.innerHTML = `
-      <div class="profile-details">
-        <div class="profile-item">
-          <strong>First Name</strong>
-          <span>${escapeHTML(student.firstName || "Not available")}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Last Name</strong>
-          <span>${escapeHTML(student.lastName || "Not available")}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Email</strong>
-          <span>${escapeHTML(student.email || "Not available")}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Student ID</strong>
-          <span>${escapeHTML(String(student.studentId ?? student.id ?? "Not available"))}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Department</strong>
-          <span>${escapeHTML(student.department || "Not available")}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Academic Year</strong>
-          <span>${escapeHTML(String(student.year || "Not available"))}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Role</strong>
-          <span>${escapeHTML(student.role || "STUDENT")}</span>
-        </div>
-
-        <div class="profile-item">
-          <strong>Interests</strong>
-          <span>${escapeHTML(
-            Array.isArray(student.interests)
-              ? student.interests.join(", ")
-              : student.interests || "Not available"
-          )}</span>
-        </div>
-      </div>
-    `;
-
-    try {
-      const reportsData = await api("/api/reports/my");
-
-      const reports = Array.isArray(reportsData)
-        ? reportsData
-        : reportsData.reports || [];
-
-      const countElement = $("#profileReportCount");
-
-      if (countElement) {
-        countElement.textContent = reports.length;
-      }
-
-    } catch (error) {
-      console.error("Could not load profile report count:", error);
-    }
-
-  } catch (error) {
-    profileContainer.innerHTML = `
-      <p class="error">${escapeHTML(error.message)}</p>
-    `;
   }
 }
 
@@ -1326,3 +1180,24 @@ document.addEventListener("click", async event => {
 if (document.getElementById("communityReports")) {
     loadCommunityReports();
 }
+document.addEventListener("DOMContentLoaded", () => {
+    if (document.getElementById("totalCount")) {
+        loadDashboard();
+    }
+
+    if (document.getElementById("myReports")) {
+        loadMyReports();
+    }
+
+    if (document.getElementById("communityReports")) {
+        loadCommunity();
+    }
+
+    if (document.getElementById("profileDetails")) {
+        loadProfile();
+    }
+
+    if (typeof setupReportForm === "function") {
+        setupReportForm();
+    }
+});
